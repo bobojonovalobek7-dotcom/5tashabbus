@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 
 echo "==> Fayllar yuborilmoqda: $HOST"
 tar --exclude=.git --exclude=.claude --exclude=backend/data --exclude='__pycache__' \
-    --exclude='*.pem' -czf - . | "${SSH[@]}" "cat > /tmp/urdu5t-site.tgz"
+    --exclude='*.pem' --exclude=backup -czf - . | "${SSH[@]}" "cat > /tmp/urdu5t-site.tgz"
 
 echo "==> Serverda o'rnatilmoqda"
 "${SSH[@]}" 'bash -s' <<'REMOTE'

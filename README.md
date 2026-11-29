@@ -100,6 +100,25 @@ Sayt manzili: <https://5tashabbus.ursu.uz> (DNS Cloudflare orqali, SSL rejimi "F
 Serverdagi Let's Encrypt sertifikati bir marta `bash deploy/https.sh` bilan olinadi,
 keyin `certbot.timer` uni o'zi yangilaydi.
 
+### Saytni qayta chiqarish (29.11.2026 holati)
+
+Sayt 29.11.2026 da serverdan vaqtincha olindi. Uning o'sha kundagi to'liq holati shu repoda saqlangan:
+
+- sayt fayllari — repo ildizida;
+- ma'lumotlar — `backup/site.db` (yangiliklar, to'garaklar, kurslar va h.k.) va `backup/uploads/` (yuklangan rasm va PDF'lar).
+  Shaxsiy ma'lumotlar (saytdan kelgan murojaatlar) va to'garak baholari bu nusxaga kiritilmagan, admin paroli ham yo'q.
+
+Qayta chiqarish:
+
+```bash
+bash deploy/restore-data.sh
+bash deploy/deploy.sh
+```
+
+So'ng yuqoridagi buyruq bilan admin parolini o'rnating. Yangi serverga joylansa, avval `bash deploy/https.sh`
+bilan sertifikat oling va Cloudflare'dagi A yozuvini yangi IP'ga o'zgartiring
+(`HOST=root@YANGI_IP bash deploy/...` ko'rinishida ishga tushiring).
+
 ## Aloqa
 
 - [urdu.uz](https://urdu.uz) · Urganch shahri, Hamid Olimjon ko'chasi, 14-uy
