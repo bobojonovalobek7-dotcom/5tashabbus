@@ -39,7 +39,7 @@
   // Menyudagi nomlar (bo'sh bo'lsa sxemadagi nom olinadi)
   const NAV_LABEL = {
     clubs: "To'garaklar", courses: "Kasbga o'qitish kurslari", groups: "Yo'nalishlar", news: "Yangiliklar", slides: "Slayd-shou",
-    faculties: "Reyting", entries: "Tasdiqlash", deans: "Dekanlar", scoring: "Ball tizimi", bot: "Telegram bot", winners: "Shon-sharaf doskasi", books: "Kutubxona", staff: "Rahbariyat", settings: "Aloqa",
+    faculties: "Reyting", entries: "Tasdiqlash", deans: "Dekan o'rinbosarlari", scoring: "Ball tizimi", bot: "Telegram bot", winners: "Shon-sharaf doskasi", books: "Kutubxona", staff: "Rahbariyat", settings: "Aloqa",
     faqs: "Ko'p beriladigan savollar"
   };
 
@@ -53,8 +53,8 @@
   const REQUESTS = { label: "Murojaatlar", one: "Murojaat", mode: "view", fields: [] };
   const VIRTUAL = {
     dashboard: DASH, control: CONTROL, requests: REQUESTS,
-    entries: { label: "Dekanlar yuborgan ishlar", one: "Yozuv", mode: "view", fields: [] },
-    deans: { label: "Dekanlarning login va parollari", one: "Dekan", mode: "view", fields: [] },
+    entries: { label: "Dekan o'rinbosarlari yuborgan ishlar", one: "Yozuv", mode: "view", fields: [] },
+    deans: { label: "Dekan o'rinbosarlarining login va parollari", one: "Dekan o'rinbosari", mode: "view", fields: [] },
     bot: { label: "To'garaklarga a'zo qiladigan bot", one: "A'zo", mode: "view", fields: [] }
   };
   const schemaOf = (k) => VIRTUAL[k] || state.schema[k];
@@ -118,7 +118,7 @@
       case "stats": return [it.value ? `Qiymat: ${it.value}` : "Avtomatik hisoblanadi"];
       case "groups": return [Number(it.id) <= 5 ? `${it.id}-tashabbus` : "Qo'shimcha yo'nalish", it.awards ? `${it.awards} sovrin` : ""];
       case "winners": return [it.place, it.contest];
-      case "faculties": return [it.points ? `${it.rank}-o'rin` : "", `${it.points} ball`, it.dean && `dekan: ${it.dean}`, it.students ? `${it.students} talaba` : "talabalar soni kiritilmagan"];
+      case "faculties": return [it.points ? `${it.rank}-o'rin` : "", `${it.points} ball`, it.dean && `dekan o'rinbosari: ${it.dean}`, it.students ? `${it.students} talaba` : "talabalar soni kiritilmagan"];
       case "scoring": return [`To'garak: ${it.club}`, `10 a'zo: ${it.member10}`, `Ilmiy ish: ${it.science}`, `Tadbir: ${it.event}`, `Tanlov: ${it.level1} / ${it.level2} / ${it.level3} / ${it.level4}`];
       case "books": return [it.author, it.category, it.pdf ? "PDF yuklangan" : "PDF yo'q", it.reads ? `${it.reads} marta o'qilgan` : ""];
       case "faqs": return [String(it.a || "").slice(0, 90)];
@@ -462,7 +462,7 @@
   function entriesHtml() {
     const list = (state.items.entries || []).filter((e) => state.entryFilter === "all" || e.status === state.entryFilter);
     const cfg = (state.items.scoring || [])[0] || {};
-    if (!list.length) return `<div class="empty"><i class="fa-solid fa-clipboard-check"></i>${state.entryFilter === "pending" ? "Tekshiriladigan yozuv yo'q. Dekanlar yuborgan ishlar shu yerga tushadi." : "Bu holatda yozuv yo'q"}</div>`;
+    if (!list.length) return `<div class="empty"><i class="fa-solid fa-clipboard-check"></i>${state.entryFilter === "pending" ? "Tekshiriladigan yozuv yo'q. Dekan o'rinbosarlari yuborgan ishlar shu yerga tushadi." : "Bu holatda yozuv yo'q"}</div>`;
     return list.map((e) => {
       const [ic, type] = ENTRY_TYPE[e.type], [cls, st] = ENTRY_STATUS[e.status];
       const pts = { science: cfg.science, event: cfg.event, contest: cfg["level" + e.level] }[e.type];
@@ -492,7 +492,7 @@
 
   function deansHtml() {
     const deans = Object.fromEntries((state.items.deans || []).map((d) => [d.facultyId, d]));
-    return `<p class="kind-note">Dekan <a href="dekan.html" target="_blank" rel="noopener">dekan.html</a> sahifasidan login va parol bilan kiradi va faqat o'z fakultetini to'ldiradi. Parol faqat yaratilganda bir marta ko'rinadi.</p>` +
+    return `<p class="kind-note">Dekan o'rinbosari <a href="dekan.html" target="_blank" rel="noopener">dekan.html</a> sahifasidan login va parol bilan kiradi va faqat o'z fakultetini to'ldiradi. Parol faqat yaratilganda bir marta ko'rinadi.</p>` +
       (state.items.faculties || []).map((f) => {
         const d = deans[f.id];
         return `<div class="card row no-thumb"><div class="row-text"><strong>${esc(f.name)}</strong>
@@ -534,14 +534,14 @@
     try {
       await api("PUT", `entries/${encodeURIComponent(e.id)}`, { status, note: note || "", updatedAt: e.updatedAt });
       closeModals();
-      toast(status === "approved" ? "Tasdiqlandi, reyting yangilandi" : "Dekanga qaytarildi");
+      toast(status === "approved" ? "Tasdiqlandi, reyting yangilandi" : "Dekan o'rinbosariga qaytarildi");
     } catch (err) { alert(err.message); }
     await loadAll();
   }
 
   function askReason(e) {
-    $("#kpi-content").innerHTML = `<h2>Dekanga qaytarish</h2><form class="form" id="reason-form"><p class="kmuted">«${esc(e.title)}»</p>
-      <div class="field"><label for="reason">Sababi (dekan ko'radi)</label><textarea id="reason" rows="3" maxlength="500" required placeholder="Masalan: diplom nusxasini qo'shing"></textarea></div>
+    $("#kpi-content").innerHTML = `<h2>Dekan o'rinbosariga qaytarish</h2><form class="form" id="reason-form"><p class="kmuted">«${esc(e.title)}»</p>
+      <div class="field"><label for="reason">Sababi (dekan o'rinbosari ko'radi)</label><textarea id="reason" rows="3" maxlength="500" required placeholder="Masalan: diplom nusxasini qo'shing"></textarea></div>
       <button type="submit" class="btn btn-primary">Qaytarish</button></form>`;
     $("#reason-form").addEventListener("submit", (ev) => { ev.preventDefault(); review(e, "rejected", $("#reason").value.trim()); });
     openKpiBox();
@@ -572,7 +572,7 @@
         await api("PUT", `deans/${encodeURIComponent(d.deanActive)}`, { active: d.val === "1" });
         await loadAll();
       } else if (d.deanDel) {
-        if (confirm(`${facName(d.deanDel)}: dekan hisobi o'chirilsinmi? Kiritgan ishlari saqlanib qoladi.`)) {
+        if (confirm(`${facName(d.deanDel)}: dekan o'rinbosari hisobi o'chirilsinmi? Kiritgan ishlari saqlanib qoladi.`)) {
           await api("DELETE", `deans/${encodeURIComponent(d.deanDel)}`);
           await loadAll();
         }

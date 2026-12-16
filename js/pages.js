@@ -442,7 +442,7 @@
     box.innerHTML = `
       <nav class="crumbs" aria-label="Yo'l"><a href="index.html">Bosh sahifa</a><i class="fa-solid fa-chevron-right"></i><a href="reyting.html">Reyting</a><i class="fa-solid fa-chevron-right"></i><span>${esc(f.name)}</span></nav>
       <h1 class="section-title">${esc(f.name)}</h1>
-      ${f.dean ? `<p class="fac-dean">Dekan: <strong>${esc(f.dean)}</strong></p>` : ""}
+      ${f.dean ? `<p class="fac-dean">Dekan o'rinbosari: <strong>${esc(f.dean)}</strong></p>` : ""}
       ${f.about ? `<p class="section-lead">${esc(f.about)}</p>` : ""}
       <div class="card fac-score">
         <div class="fac-total"><b>${fmt(f.points)}</b><span>umumiy ball</span>

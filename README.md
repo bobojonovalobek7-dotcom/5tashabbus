@@ -100,10 +100,10 @@ Sayt manzili: <https://5tashabbus.boos.uz> (DNS Cloudflare orqali, SSL rejimi "F
 Serverdagi Let's Encrypt sertifikati bir marta `bash deploy/https.sh` bilan olinadi,
 keyin `certbot.timer` uni o'zi yangilaydi.
 
-### Fakultetlar, dekanlar va ball
+### Fakultetlar, dekan o'rinbosarlari va ball
 
-- Admin panel → **Fakultetlar → Dekanlar**: har bir fakultetga login va parol yaratiladi. Dekan `dekan.html` dan kiradi.
-- Dekan kiritgan ishlar **Tasdiqlash** bo'limiga tushadi. Saytga va reytingga faqat tasdiqlangani chiqadi.
+- Admin panel → **Fakultetlar → Dekan o'rinbosarlari**: har bir fakultetga login va parol yaratiladi. Dekan o'rinbosari `dekan.html` dan kiradi.
+- Dekan o'rinbosari kiritgan ishlar **Tasdiqlash** bo'limiga tushadi. Saytga va reytingga faqat tasdiqlangani chiqadi.
 - Ballni server hisoblaydi (`ranked_faculties`), har bir ishning narxi **Ball tizimi** bo'limida.
 - To'garaklar Telegram boti: [docs/BOT-API.md](docs/BOT-API.md).
 

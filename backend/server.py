@@ -145,7 +145,7 @@ SCHEMA = {
         F("name", "Fakultet", required=True),
         F("points", "Ball", "number", computed=True),
         F("students", "Fakultetdagi jami talabalar", "int", half=True, hint="Kiritilsa, har 100 talabaga to'g'ri keladigan ball ham chiqadi"),
-        F("dean", "Dekan", half=True),
+        F("dean", "Dekan o'rinbosari", half=True),
         F("about", "Fakultet haqida", "textarea", limit=1500),
     ]},
     "scoring": {"label": "Ball tizimi", "one": "Ball tizimi", "mode": "single", "title": "title",
@@ -1109,7 +1109,7 @@ def faculty_page(fid):
 def faculty_locked(fid):
     with db() as conn:
         if conn.execute("SELECT 1 FROM deans WHERE faculty_id=?", (fid,)).fetchone():
-            return "Bu fakultetda dekan hisobi bor: avval uni o'chiring"
+            return "Bu fakultetda dekan o'rinbosari hisobi bor: avval uni o'chiring"
     if any(x.get("facultyId") == fid for k in ("clubs", "entries") for x in list_items(k)):
         return "Bu fakultetga to'garak yoki ishlar bog'langan: avval ularni boshqa fakultetga o'tkazing"
     return ""
