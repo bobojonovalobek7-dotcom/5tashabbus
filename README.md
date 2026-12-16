@@ -93,16 +93,16 @@ Skript fayllarni serverga yuboradi, `urdu5t-api` xizmatini va Nginx sozlamasini 
 (`deploy/` papkasiga qarang). Serverda admin parolini o'rnatish:
 
 ```bash
-ssh -t root@SERVER "sudo -u urdu5t URDU5T_DATA=/var/lib/urdu5t python3 /var/www/5tashabbus/backend/server.py set-password"
+ssh -t -i KALIT ubuntu@3.104.118.217 "sudo -u urdu5t URDU5T_DATA=/var/lib/urdu5t python3 /var/www/5tashabbus/backend/server.py set-password"
 ```
 
-Sayt manzili: <https://5tashabbus.ursu.uz> (DNS Cloudflare orqali, SSL rejimi "Full").
+Sayt manzili: <https://5tashabbus.boos.uz> (DNS Cloudflare orqali, SSL rejimi "Full").
 Serverdagi Let's Encrypt sertifikati bir marta `bash deploy/https.sh` bilan olinadi,
 keyin `certbot.timer` uni o'zi yangilaydi.
 
 ### Saytni qayta chiqarish (29.11.2026 holati)
 
-Sayt 29.11.2026 da serverdan vaqtincha olindi. Uning o'sha kundagi to'liq holati shu repoda saqlangan:
+Sayt 06.12.2026 dan beri AWS serverda ishlaydi. Uning 29.11.2026 kungi to'liq holati shu repoda saqlangan:
 
 - sayt fayllari — repo ildizida;
 - ma'lumotlar — `backup/site.db` (yangiliklar, to'garaklar, kurslar va h.k.) va `backup/uploads/` (yuklangan rasm va PDF'lar).
@@ -117,7 +117,7 @@ bash deploy/deploy.sh
 
 So'ng yuqoridagi buyruq bilan admin parolini o'rnating. Yangi serverga joylansa, avval `bash deploy/https.sh`
 bilan sertifikat oling va Cloudflare'dagi A yozuvini yangi IP'ga o'zgartiring
-(`HOST=root@YANGI_IP bash deploy/...` ko'rinishida ishga tushiring).
+(`HOST=foydalanuvchi@YANGI_IP KEY=kalit_fayli bash deploy/...` ko'rinishida ishga tushiring).
 
 ## Aloqa
 

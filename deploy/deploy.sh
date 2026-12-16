@@ -9,8 +9,8 @@
 # Serverdagi boshqa xizmatlarga (masalan, kitobxon.service) tegmaydi.
 set -euo pipefail
 
-HOST="${HOST:-root@201.79.42.51}"
-KEY="${KEY:-$HOME/.ssh/urdu5t_deploy}"
+HOST="${HOST:-ubuntu@3.104.118.217}"
+KEY="${KEY:-$HOME/Downloads/Telegram Desktop/baxrom_aws.pem}"
 SSH=(ssh -i "$KEY" -o IdentitiesOnly=yes "$HOST")
 
 cd "$(dirname "$0")/.."
@@ -20,7 +20,7 @@ tar --exclude=.git --exclude=.claude --exclude=backend/data --exclude='__pycache
     --exclude='*.pem' --exclude=backup -czf - . | "${SSH[@]}" "cat > /tmp/urdu5t-site.tgz"
 
 echo "==> Serverda o'rnatilmoqda"
-"${SSH[@]}" 'bash -s' <<'REMOTE'
+"${SSH[@]}" 'sudo bash -s' <<'REMOTE'
 set -euo pipefail
 command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3; }
 command -v nginx   >/dev/null || { apt-get update -qq && apt-get install -y -qq nginx; }
@@ -51,9 +51,9 @@ install -m 644 /var/www/5tashabbus/deploy/nginx-5tashabbus-site.conf /etc/nginx/
 install -m 644 /var/www/5tashabbus/deploy/nginx-5tashabbus.conf /etc/nginx/sites-available/5tashabbus
 ln -sf /etc/nginx/sites-available/5tashabbus /etc/nginx/sites-enabled/5tashabbus
 # HTTPS: sertifikat bo'lsa yoqiladi (birinchi marta: bash deploy/https.sh)
-if [ -f /etc/letsencrypt/live/5tashabbus.ursu.uz/fullchain.pem ]; then
-  install -m 644 /var/www/5tashabbus/deploy/nginx-5tashabbus-ssl.conf /etc/nginx/sites-available/5tashabbus-ssl
-  ln -sf /etc/nginx/sites-available/5tashabbus-ssl /etc/nginx/sites-enabled/5tashabbus-ssl
+if [ -f /etc/letsencrypt/live/5tashabbus.boos.uz/fullchain.pem ]; then
+  install -m 644 /var/www/5tashabbus/deploy/nginx-5tashabbus-ssl.conf /etc/nginx/sites-available/5tashabbus-boos-ssl
+  ln -sf /etc/nginx/sites-available/5tashabbus-boos-ssl /etc/nginx/sites-enabled/5tashabbus-boos-ssl
 fi
 # Nginx'ning standart "Welcome" sahifasi 80-portni egallamasin
 rm -f /etc/nginx/sites-enabled/default
@@ -67,4 +67,4 @@ curl -fsS -o /dev/null http://127.0.0.1/api/clubs && echo "Sayt va API: javob be
 [ -f /var/lib/urdu5t/admin_password ] || echo "DIQQAT: admin paroli hali o'rnatilmagan."
 REMOTE
 
-echo "==> Tayyor: https://5tashabbus.ursu.uz/"
+echo "==> Tayyor: https://5tashabbus.boos.uz/"
