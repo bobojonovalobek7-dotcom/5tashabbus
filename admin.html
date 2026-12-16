@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="css/main.css?v=20261124j">
+  <link rel="stylesheet" href="css/main.css?v=20261216a">
   <style>
     :root {
       --side-bg: #0B2C8F;
@@ -335,6 +335,15 @@
     .field .gal-add { display: grid; margin: 0; place-content: center; justify-items: center; gap: 4px; border: 1.5px dashed var(--border); color: var(--text-3); font-size: .74rem; font-weight: 600; cursor: pointer; text-align: center; padding: 6px; }
     .field .gal-add:hover { border-color: var(--brand); color: var(--brand); }
     .field .gal-add.loading { opacity: .6; pointer-events: none; }
+    /* Dekanlar yuborgan ishlar */
+    .entry-diff { margin: 8px 0 0; font-size: .86rem; display: grid; gap: 4px; color: var(--text-2); }
+    .entry-proof { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    .entry-proof:empty { display: none; }
+    .entry-proof img { width: 84px; height: 63px; object-fit: cover; border-radius: 8px; display: block; }
+    .req .actions { flex-wrap: wrap; justify-content: flex-end; }
+    .secret { display: grid; gap: 12px; margin: 16px 0; }
+    .secret small { display: block; color: var(--text-3); }
+    .secret code { font-size: 1.05rem; font-weight: 700; user-select: all; overflow-wrap: anywhere; }
     /* Svetofor baholash */
     .lights { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; margin-right: 6px; }
     .light { --c: var(--text-3); width: 26px; height: 26px; border-radius: 50%; border: 0; background: transparent; color: var(--border); cursor: pointer; display: grid; place-items: center; font-size: .92rem; transition: color .15s, background .15s; }
@@ -537,8 +546,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/alifbo.js?v=20261124j"></script>
-<script src="js/data.js?v=20261124j"></script>
-<script src="js/admin.js?v=20261124j"></script>
+<script src="js/alifbo.js?v=20261216a"></script>
+<script src="js/data.js?v=20261216a"></script>
+<script src="js/admin.js?v=20261216a"></script>
 </body>
 </html>

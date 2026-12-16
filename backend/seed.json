@@ -1833,60 +1833,81 @@
  ],
  "faculties": [
   {
-   "id": "fak-1",
+   "id": "fizmat",
    "name": "Fizika-matematika fakulteti",
-   "points": 98.6,
-   "students": 1840,
-   "note": "Mutlaq yetakchi"
+   "students": null,
+   "dean": "",
+   "about": ""
   },
   {
-   "id": "fak-2",
-   "name": "Texnika va raqamli texnologiyalar fakulteti",
-   "points": 96.2,
-   "students": 1720,
-   "note": "IT yo'nalishida yetakchi"
-  },
-  {
-   "id": "fak-3",
-   "name": "Filologiya fakulteti",
-   "points": 95.4,
-   "students": 1910,
-   "note": "Kitobxonlikda yetakchi"
-  },
-  {
-   "id": "fak-4",
-   "name": "Jismoniy madaniyat fakulteti",
-   "points": 94.8,
-   "students": 1530,
-   "note": "Sport chempioni"
-  },
-  {
-   "id": "fak-5",
-   "name": "Pedagogika va san'at fakulteti",
-   "points": 92.5,
-   "students": 1640,
-   "note": "San'atda yetakchi"
-  },
-  {
-   "id": "fak-6",
-   "name": "Tabiiy fanlar fakulteti",
-   "points": 91,
-   "students": 1480,
-   "note": "Faol ishtirokchi"
-  },
-  {
-   "id": "fak-7",
-   "name": "Tarix fakulteti",
-   "points": 89.7,
-   "students": 1290,
-   "note": "Faol ishtirokchi"
-  },
-  {
-   "id": "fak-8",
+   "id": "xorijiy-filologiya",
    "name": "Xorijiy filologiya fakulteti",
-   "points": 88.3,
-   "students": 1380,
-   "note": "Faol ishtirokchi"
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "filologiya",
+   "name": "Filologiya fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "tabiiy",
+   "name": "Tabiiy va qishloq xo'jaligi fanlari fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "sport",
+   "name": "Sport faoliyati fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "iqtisodiyot",
+   "name": "Iqtisodiyot fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "texnika",
+   "name": "Texnika fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "kimyo",
+   "name": "Kimyoviy texnologiya fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "intellektual",
+   "name": "Intellektual ilmlar va texnologiyalar fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "psixologiya",
+   "name": "Psixologiya va san'at fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
+  },
+  {
+   "id": "tarix-huquq",
+   "name": "Tarix va huquq fakulteti",
+   "students": null,
+   "dean": "",
+   "about": ""
   }
  ],
  "books": [
@@ -1970,6 +1991,20 @@
    "id": "savol-5",
    "q": "Yangi to'garak ochishni taklif qilsam bo'ladimi?",
    "a": "Ha. Taklifingizni Aloqa sahifasidagi shakl orqali yoki markazga to'g'ridan-to'g'ri yuboring."
+  }
+ ],
+ "scoring": [
+  {
+   "id": "main",
+   "title": "Ball tizimi",
+   "club": 5,
+   "member10": 1,
+   "science": 5,
+   "event": 3,
+   "level1": 5,
+   "level2": 10,
+   "level3": 20,
+   "level4": 30
   }
  ]
 }

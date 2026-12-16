@@ -470,14 +470,17 @@ const SITE = {
      FAKULTETLAR REYTINGI
      --------------------------------------------------------------- */
   faculties: [
-    { name: "Fizika-matematika fakulteti", points: 98.6, students: 1840, note: "Mutlaq yetakchi" },
-    { name: "Texnika va raqamli texnologiyalar fakulteti", points: 96.2, students: 1720, note: "IT yo'nalishida yetakchi" },
-    { name: "Filologiya fakulteti", points: 95.4, students: 1910, note: "Kitobxonlikda yetakchi" },
-    { name: "Jismoniy madaniyat fakulteti", points: 94.8, students: 1530, note: "Sport chempioni" },
-    { name: "Pedagogika va san'at fakulteti", points: 92.5, students: 1640, note: "San'atda yetakchi" },
-    { name: "Tabiiy fanlar fakulteti", points: 91.0, students: 1480, note: "Faol ishtirokchi" },
-    { name: "Tarix fakulteti", points: 89.7, students: 1290, note: "Faol ishtirokchi" },
-    { name: "Xorijiy filologiya fakulteti", points: 88.3, students: 1380, note: "Faol ishtirokchi" }
+    { id: "fizmat", name: "Fizika-matematika fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "xorijiy-filologiya", name: "Xorijiy filologiya fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "filologiya", name: "Filologiya fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "tabiiy", name: "Tabiiy va qishloq xo'jaligi fanlari fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "sport", name: "Sport faoliyati fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "iqtisodiyot", name: "Iqtisodiyot fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "texnika", name: "Texnika fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "kimyo", name: "Kimyoviy texnologiya fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "intellektual", name: "Intellektual ilmlar va texnologiyalar fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "psixologiya", name: "Psixologiya va san'at fakulteti", points: 0, rank: 1, parts: [] },
+    { id: "tarix-huquq", name: "Tarix va huquq fakulteti", points: 0, rank: 1, parts: [] }
   ],
 
   /* ---------------------------------------------------------------
@@ -550,7 +553,7 @@ SITE.apply = function (d) {
   const s = list("settings") && d.settings[0];
   if (s) {
     const U = SITE.university;
-    ["name", "center", "address", "office", "hours", "phone", "youthPhone", "email", "centerEmail", "website", "hemis", "library"]
+    ["name", "center", "address", "office", "hours", "phone", "youthPhone", "email", "centerEmail", "website", "hemis", "library", "clubBot"]
       .forEach((k) => { if (s[k] !== undefined) U[k] = s[k]; });
     const icons = { telegram: "fa-telegram", instagram: "fa-instagram", facebook: "fa-facebook", youtube: "fa-youtube" };
     U.socials = Object.keys(icons).filter((k) => s[k]).map((k) => ({

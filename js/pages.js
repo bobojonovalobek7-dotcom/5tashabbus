@@ -379,14 +379,17 @@
 
   /* ---------- Reyting ---------- */
   function reyting() {
-    const max = Math.max(...SITE.faculties.map((f) => f.points));
-    $("#rank-list").innerHTML = [...SITE.faculties].sort((a, b) => b.points - a.points).map((f, idx) => `
-      <div class="card rank-row reveal">
-        <span class="rank-no">${idx + 1}</span>
-        <div class="rank-name"><strong>${esc(f.name)}</strong><span>${fmt(f.students)} faol talaba · ${esc(f.note)}</span></div>
+    const max = Math.max(1, ...SITE.faculties.map((f) => f.points));
+    $("#rank-list").innerHTML = [...SITE.faculties].sort((a, b) => b.points - a.points).map((f) => {
+      const parts = (f.parts || []).filter((p) => p.points).map((p) => `${p.label}: ${p.points}`).join(" · ");
+      return `
+      <a class="card card-hover rank-row reveal" href="fakultet.html?id=${encodeURIComponent(f.id)}">
+        <span class="rank-no${f.points && f.rank <= 3 ? " top" + f.rank : ""}">${f.points ? f.rank : "–"}</span>
+        <div class="rank-name"><strong>${esc(f.name)}</strong><span>${esc(parts || "Hali ball to'planmagan")}</span></div>
         <div class="rank-bar"><div class="progress"><span style="width:${(f.points / max) * 100}%"></span></div></div>
-        <div class="rank-points">${f.points.toFixed(1)}<small>ball</small></div>
-      </div>`).join("");
+        <div class="rank-points">${fmt(f.points)}<small>ball</small></div>
+      </a>`;
+    }).join("");
 
     paginate($("#fame"), SITE.winners, (w) => {
       const i = initiative(w.initiativeId);
@@ -403,6 +406,61 @@
           </div>
         </article>`;
     }, 9);
+  }
+
+  /* ---------- Fakultet sahifasi: ball tarkibi va barcha ishlari ---------- */
+  async function fakultet() {
+    const box = $("#faculty");
+    let d = null;
+    try {
+      const r = await fetch("api/faculty/" + encodeURIComponent(params.get("id") || ""), { cache: "no-store" });
+      if (r.ok) d = await r.json();
+      else if (r.status !== 404) throw new Error(r.status);
+    } catch (e) {
+      box.innerHTML = '<div class="empty"><i class="fa-solid fa-plug-circle-xmark"></i>Ma\'lumot yuklanmadi. Sahifani yangilab ko\'ring.</div>';
+      return;
+    }
+    if (!d) {
+      box.innerHTML = '<div class="empty"><i class="fa-regular fa-folder-open"></i>Fakultet topilmadi. <a href="reyting.html">Reytingga qaytish</a></div>';
+      return;
+    }
+    const f = d.faculty, level = { 1: "Universitet", 2: "Viloyat", 3: "Respublika", 4: "Xalqaro" };
+    document.title = `${f.name} — UrDU Besh muhim tashabbus`;
+    const top = Math.max(1, ...f.parts.map((p) => p.points));
+    const photos = (e) => (e.images || []).length ? `<div class="fw-photos">${e.images.map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="${esc(e.title)}" loading="lazy"></a>`).join("")}</div>` : "";
+    const work = (e, meta, badge) => `
+      <article class="card fw reveal">
+        ${badge ? `<span class="tag">${esc(badge)}</span>` : ""}
+        <h3>${e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener noreferrer">${esc(e.title)} <i class="fa-solid fa-arrow-up-right-from-square"></i></a>` : esc(e.title)}</h3>
+        ${(e.people || []).length ? `<p class="fw-people">${esc(e.people.join(", "))}</p>` : ""}
+        <p class="fw-meta">${esc(meta.filter(Boolean).join(" · "))}</p>
+        ${e.desc ? `<p>${esc(e.desc)}</p>` : ""}${photos(e)}
+      </article>`;
+    const section = (id, title, list, empty) => `
+      <section class="fac-sec" id="${id}"><h2 class="section-title">${title} <small>${list.length}</small></h2>
+        ${list.length ? `<div class="grid grid-3" data-list></div>` : `<p class="fac-none">${empty}</p>`}</section>`;
+    box.innerHTML = `
+      <nav class="crumbs" aria-label="Yo'l"><a href="index.html">Bosh sahifa</a><i class="fa-solid fa-chevron-right"></i><a href="reyting.html">Reyting</a><i class="fa-solid fa-chevron-right"></i><span>${esc(f.name)}</span></nav>
+      <h1 class="section-title">${esc(f.name)}</h1>
+      ${f.dean ? `<p class="fac-dean">Dekan: <strong>${esc(f.dean)}</strong></p>` : ""}
+      ${f.about ? `<p class="section-lead">${esc(f.about)}</p>` : ""}
+      <div class="card fac-score">
+        <div class="fac-total"><b>${fmt(f.points)}</b><span>umumiy ball</span>
+          <p>${f.points ? `${SITE.faculties.length} fakultet ichida ${f.rank}-o'rin` : "Hali ball to'planmagan"}</p>
+          ${f.per100 ? `<p class="fac-per">Har 100 talabaga ${String(f.per100).replace(".", ",")} ball</p>` : ""}</div>
+        <div class="fac-parts">${f.parts.map((p) => `
+          <div class="fac-part"><span>${esc(p.label)} <small>${fmt(p.n)}</small></span><div class="progress"><span style="width:${(p.points / top) * 100}%"></span></div><b>${fmt(p.points)}</b></div>`).join("")}</div>
+      </div>
+      ${section("f-clubs", "To'garaklar", d.clubs, "Fakultetga hali to'garak biriktirilmagan.")}
+      ${section("f-science", "Ilmiy ishlar", d.science, "Hali ilmiy ish kiritilmagan.")}
+      ${section("f-contest", "Tanlov g'oliblari", d.contest, "Hali tanlov natijasi kiritilmagan.")}
+      ${section("f-event", "Tadbirlar", d.event, "Hali tadbir kiritilmagan.")}`;
+    const fill = (id, list, card) => { if (list.length) paginate($(`#${id} [data-list]`), list, card, 6); };
+    const date = (e) => window.UI.dmy(e.date);
+    fill("f-clubs", d.clubs, clubCard);
+    fill("f-science", d.science, (e) => work(e, [e.where, date(e)], e.work));
+    fill("f-contest", d.contest, (e) => work(e, [`${level[e.level]} darajasi`, date(e)], e.place));
+    fill("f-event", d.event, (e) => work(e, [date(e), e.where, e.count ? `${e.count} qatnashchi` : ""]));
   }
 
   /* ---------- Kutubxona ---------- */
@@ -612,12 +670,13 @@
     paginate($("#news-list"), all, window.UI.newsCard, 9, '<div class="empty"><i class="fa-regular fa-newspaper"></i>Hozircha yangilik yo\'q</div>');
   }
 
-  const routes = { home, markaz, rahbariyat, togaraklar, tanlovlar, reyting, kutubxona, aloqa, yangilik, yangiliklar };
+  const routes = { home, markaz, rahbariyat, togaraklar, tanlovlar, reyting, fakultet, kutubxona, aloqa, yangilik, yangiliklar };
   SITE.load().then(() => {
     window.UI.refreshShell();
     const fn = routes[document.body.dataset.page];
-    if (fn) fn();
+    const wait = fn && fn();
     faq($("#faq"));
     initReveal();
+    if (wait && wait.then) wait.then(initReveal);  // ma'lumotini o'zi yuklaydigan sahifa
   });
 })();

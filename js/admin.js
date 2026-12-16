@@ -20,9 +20,10 @@
       { id: "g-clubs", label: "To'garak va kurslar", icon: "fa-people-group", items: ["clubs", "courses", "groups"] },
       { id: "g-news", label: "Yangilik va slayd-shou", icon: "fa-newspaper", items: ["news", "slides"] },
       "contests",
-      { id: "g-results", label: "Natijalar", icon: "fa-chart-simple", items: ["faculties", "winners", "stats"] },
+      { id: "g-faculties", label: "Fakultetlar", icon: "fa-building-columns", items: ["entries", "faculties", "deans", "scoring"] },
+      { id: "g-results", label: "Natijalar", icon: "fa-chart-simple", items: ["winners", "stats"] },
       "books",
-      { id: "g-settings", label: "Sozlamalar", icon: "fa-gear", items: ["staff", "settings", "requests", "faqs"] }
+      { id: "g-settings", label: "Sozlamalar", icon: "fa-gear", items: ["staff", "settings", "requests", "bot", "faqs"] }
     ] }
   ];
   const ORDER = NAV.flatMap((s) => s.items.flatMap((x) => (typeof x === "string" ? [x] : x.items)));
@@ -32,24 +33,30 @@
     clubs: "fa-people-group", courses: "fa-briefcase", groups: "fa-layer-group",
     news: "fa-newspaper", slides: "fa-images", contests: "fa-trophy",
     faculties: "fa-ranking-star", winners: "fa-medal", stats: "fa-chart-pie", books: "fa-book",
+    entries: "fa-clipboard-check", deans: "fa-user-lock", scoring: "fa-calculator", bot: "fa-robot",
     staff: "fa-user-tie", settings: "fa-address-book", requests: "fa-inbox", faqs: "fa-circle-question"
   };
   // Menyudagi nomlar (bo'sh bo'lsa sxemadagi nom olinadi)
   const NAV_LABEL = {
     clubs: "To'garaklar", courses: "Kasbga o'qitish kurslari", groups: "Yo'nalishlar", news: "Yangiliklar", slides: "Slayd-shou",
-    faculties: "Reyting", winners: "Shon-sharaf doskasi", books: "Kutubxona", staff: "Rahbariyat", settings: "Aloqa",
+    faculties: "Reyting", entries: "Tasdiqlash", deans: "Dekanlar", scoring: "Ball tizimi", bot: "Telegram bot", winners: "Shon-sharaf doskasi", books: "Kutubxona", staff: "Rahbariyat", settings: "Aloqa",
     faqs: "Ko'p beriladigan savollar"
   };
 
   const state = {
     schema: {}, kinds: [], kind: "dashboard", items: {}, editing: null, query: "", rating: "all", metric: "students",
-    reqFilter: "all", open: new Set()
+    reqFilter: "all", entryFilter: "pending", open: new Set()
   };
   // "Bosh panel", "Nazorat" va "Murojaatlar" — sxemadagi oddiy bo'lim emas, alohida ko'rinish
   const DASH = { label: "Bosh panel", mode: "view", fields: [] };
   const CONTROL = { label: "Nazorat", mode: "view", fields: [] };
   const REQUESTS = { label: "Murojaatlar", one: "Murojaat", mode: "view", fields: [] };
-  const VIRTUAL = { dashboard: DASH, control: CONTROL, requests: REQUESTS };
+  const VIRTUAL = {
+    dashboard: DASH, control: CONTROL, requests: REQUESTS,
+    entries: { label: "Dekanlar yuborgan ishlar", one: "Yozuv", mode: "view", fields: [] },
+    deans: { label: "Dekanlarning login va parollari", one: "Dekan", mode: "view", fields: [] },
+    bot: { label: "To'garaklarga a'zo qiladigan bot", one: "A'zo", mode: "view", fields: [] }
+  };
   const schemaOf = (k) => VIRTUAL[k] || state.schema[k];
   const S = () => schemaOf(state.kind);
   const navLabel = (k) => NAV_LABEL[k] || schemaOf(k).label;
@@ -89,8 +96,11 @@
 
   /* ---------- Ro'yxat ---------- */
   async function loadAll() {
-    const [all, requests] = await Promise.all([api("GET", "all"), api("GET", "requests").catch(() => [])]);
+    const [all, requests, entries, deans, bot] = await Promise.all(["all", "requests", "entries", "deans", "members"].map((p) => (p === "all" ? api("GET", p) : api("GET", p).catch(() => null))));
     state.items = all;
+    state.items.entries = entries || [];
+    state.items.deans = deans || [];
+    state.items.bot = bot || { members: [] };
     state.items.requests = requests || [];
     SITE.apply(state.items);  // yo'nalish nomlari va h.k. yangilansin
     render();
@@ -100,7 +110,7 @@
   function subtitle(kind, it) {
     const g = it.initiativeId !== undefined && group(it.initiativeId);
     switch (kind) {
-      case "clubs": return [g && g.title, it.students ? `${it.students} o'quvchi` : "", (it.mentors || []).join(", "), it.ratingNote];
+      case "clubs": return [g && g.title, it.facultyId && facName(it.facultyId), it.botMembers ? `botda ${it.botMembers}` : "", it.students ? `${it.students} o'quvchi` : "", (it.mentors || []).join(", "), it.ratingNote];
       case "courses": return [it.teacher, it.duration, it.schedule, it.certificate ? "sertifikat beriladi" : ""];
       case "contests": return [it.deadline ? `${dmy(it.deadline)} gacha` : it.period, daysTo(it.deadline) !== null && daysTo(it.deadline) < 0 ? "Yakunlangan" : "Faol", it.doc ? "Nizomi bor" : ""];
       case "news": return [dmy(it.date), g && g.title];
@@ -108,7 +118,8 @@
       case "stats": return [it.value ? `Qiymat: ${it.value}` : "Avtomatik hisoblanadi"];
       case "groups": return [Number(it.id) <= 5 ? `${it.id}-tashabbus` : "Qo'shimcha yo'nalish", it.awards ? `${it.awards} sovrin` : ""];
       case "winners": return [it.place, it.contest];
-      case "faculties": return [`${it.points} ball`, it.students ? `${it.students} talaba` : "", it.note];
+      case "faculties": return [it.points ? `${it.rank}-o'rin` : "", `${it.points} ball`, it.dean && `dekan: ${it.dean}`, it.students ? `${it.students} talaba` : "talabalar soni kiritilmagan"];
+      case "scoring": return [`To'garak: ${it.club}`, `10 a'zo: ${it.member10}`, `Ilmiy ish: ${it.science}`, `Tadbir: ${it.event}`, `Tanlov: ${it.level1} / ${it.level2} / ${it.level3} / ${it.level4}`];
       case "books": return [it.author, it.category, it.pdf ? "PDF yuklangan" : "PDF yo'q", it.reads ? `${it.reads} marta o'qilgan` : ""];
       case "faqs": return [String(it.a || "").slice(0, 90)];
       case "slides": return [it.caption ? "Bosh sahifa slayderi" : "Izohsiz slayd"];
@@ -130,7 +141,7 @@
   /* ---------- Chap menyu va yuqori panel ---------- */
   const newRequests = () => (state.items.requests || []).filter((r) => r.status === "new").length;
   // Diqqat talab qiladigan son (sariq belgi): Nazorat — kamchiliklar, Murojaatlar — yangilari
-  const alertCount = (k, issues) => (k === "control" ? issueCount(issues) : k === "requests" ? newRequests() : 0);
+  const alertCount = (k, issues) => (k === "control" ? issueCount(issues) : k === "requests" ? newRequests() : k === "entries" ? pendingEntries() : 0);
 
   function navItem(k, issues, sub) {
     const s = schemaOf(k);
@@ -423,6 +434,158 @@
     document.body.style.overflow = "hidden";
   }
 
+  /* ---------- Fakultetlar: dekanlar, tasdiqlash, Telegram bot ---------- */
+  const facName = (id) => ((state.items.faculties || []).find((f) => f.id === id) || {}).name || "—";
+  const ENTRY_TYPE = { club: ["fa-people-group", "To'garak"], science: ["fa-flask", "Ilmiy ish"], contest: ["fa-trophy", "Tanlov natijasi"], event: ["fa-calendar-check", "Tadbir"] };
+  const ENTRY_STATUS = { pending: ["soon", "Kutilmoqda"], approved: ["", "Tasdiqlangan"], rejected: ["late", "Qaytarilgan"] };
+  const LEVEL = { 1: "Universitet", 2: "Viloyat", 3: "Respublika", 4: "Xalqaro" };
+  const pendingEntries = () => (state.items.entries || []).filter((e) => e.status === "pending").length;
+  const CUSTOM = { entries: entriesHtml, deans: deansHtml, bot: botHtml };
+
+  function entryChips() {
+    const all = state.items.entries || [];
+    const chip = (k, l) => `<button type="button" class="chip${state.entryFilter === k ? " active" : ""}" data-entry-filter="${k}">${l} <span class="count">${all.filter((e) => k === "all" || e.status === k).length}</span></button>`;
+    return `<div class="chips">${chip("pending", "Kutilmoqda")}${chip("approved", "Tasdiqlangan")}${chip("rejected", "Qaytarilgan")}${chip("all", "Barchasi")}</div>`;
+  }
+
+  // Mavjud to'garak yangilanayotgan bo'lsa, nima o'zgarayotgani ko'rsatiladi
+  function clubChanges(e) {
+    const c = e.clubId && (state.items.clubs || []).find((x) => String(x.id) === e.clubId);
+    if (!c || e.status === "approved") return "";
+    const flat = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === "object" ? x.text : x)).join(", ") : String(v ?? ""));
+    const diff = [["name", "Nomi"], ["students", "A'zolar"], ["schedule", "Vaqti"], ["place", "Joyi"], ["mentors", "Rahbar"], ["phones", "Telefon"], ["desc", "Izoh"]]
+      .filter(([k]) => flat(c[k]) !== flat(e[k])).map(([k, l]) => `<li><b>${l}:</b> ${esc(flat(c[k]) || "bo'sh")} → ${esc(flat(e[k]) || "bo'sh")}</li>`);
+    if (c.facultyId !== e.facultyId) diff.unshift(`<li><b>Fakultet:</b> ${esc(facName(c.facultyId))} → ${esc(facName(e.facultyId))}</li>`);
+    return `<p class="req-msg">Mavjud to'garak yangilanadi: «${esc(c.name)}»</p><ul class="entry-diff">${diff.join("") || "<li>O'zgarish yo'q</li>"}</ul>`;
+  }
+
+  function entriesHtml() {
+    const list = (state.items.entries || []).filter((e) => state.entryFilter === "all" || e.status === state.entryFilter);
+    const cfg = (state.items.scoring || [])[0] || {};
+    if (!list.length) return `<div class="empty"><i class="fa-solid fa-clipboard-check"></i>${state.entryFilter === "pending" ? "Tekshiriladigan yozuv yo'q. Dekanlar yuborgan ishlar shu yerga tushadi." : "Bu holatda yozuv yo'q"}</div>`;
+    return list.map((e) => {
+      const [ic, type] = ENTRY_TYPE[e.type], [cls, st] = ENTRY_STATUS[e.status];
+      const pts = { science: cfg.science, event: cfg.event, contest: cfg["level" + e.level] }[e.type];
+      const meta = [e.work, e.place, e.type === "contest" ? LEVEL[e.level] : "", dmy(e.date), e.where, e.count ? `${e.count} qatnashchi` : "",
+        e.type === "club" ? `${e.students} a'zo` : "", e.type === "club" ? e.schedule : "", (e.people || e.mentors || []).join(", ")].filter(Boolean);
+      return `<div class="card req" style="--c:var(--brand)">
+          <span class="req-ic"><i class="fa-solid ${ic}"></i></span>
+          <div class="req-main">
+            <div class="req-head"><strong>${esc(e.title)}</strong><span class="req-type">${type}</span><span class="pill ${cls}">${st}</span>${pts ? `<span class="pill">+${pts} ball</span>` : ""}</div>
+            <div class="req-meta"><span><i class="fa-solid fa-building-columns"></i> ${esc(facName(e.facultyId))}</span><span>${esc(meta.join(" · "))}</span></div>
+            ${e.desc ? `<p class="req-msg">${esc(e.desc)}</p>` : ""}${e.type === "club" ? clubChanges(e) : ""}
+            <div class="entry-proof">
+              ${e.link ? `<a class="btn btn-outline btn-sm" href="${esc(e.link)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-link"></i> Havola</a>` : ""}
+              ${e.proof ? `<a class="btn btn-outline btn-sm" href="${esc(e.proof)}" target="_blank" rel="noopener noreferrer"><i class="fa-regular fa-file-lines"></i> Isbot hujjati</a>` : ""}
+              ${(e.images || []).map((p) => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}" alt="Rasm" loading="lazy"></a>`).join("")}
+            </div>
+            ${e.status === "rejected" ? `<p class="req-msg"><b>Qaytarish sababi:</b> ${esc(e.note)}</p>` : ""}
+          </div>
+          <div class="actions">
+            ${e.status !== "approved" ? `<button type="button" class="btn btn-primary btn-sm" data-entry-ok="${esc(e.id)}"><i class="fa-solid fa-check"></i> Tasdiqlash</button>` : ""}
+            ${e.status === "pending" || (e.status === "approved" && e.type !== "club") ? `<button type="button" class="btn btn-outline btn-sm" data-entry-no="${esc(e.id)}"><i class="fa-solid fa-rotate-left"></i> Qaytarish</button>` : ""}
+            <button type="button" class="icon-btn danger" data-entry-del="${esc(e.id)}" aria-label="O'chirish"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  function deansHtml() {
+    const deans = Object.fromEntries((state.items.deans || []).map((d) => [d.facultyId, d]));
+    return `<p class="kind-note">Dekan <a href="dekan.html" target="_blank" rel="noopener">dekan.html</a> sahifasidan login va parol bilan kiradi va faqat o'z fakultetini to'ldiradi. Parol faqat yaratilganda bir marta ko'rinadi.</p>` +
+      (state.items.faculties || []).map((f) => {
+        const d = deans[f.id];
+        return `<div class="card row no-thumb"><div class="row-text"><strong>${esc(f.name)}</strong>
+            <small>${d ? `Login: <b data-alifbo="off">${esc(d.login)}</b> · ${d.active ? (d.lastLogin ? `oxirgi kirish: ${reqDate(d.lastLogin)}` : "hali kirmagan") : "kirish yopilgan"}` : "Hisob ochilmagan"}</small></div>
+          <div class="actions">${d ? `
+            <button type="button" class="btn btn-outline btn-sm" data-dean-new="${esc(f.id)}"><i class="fa-solid fa-key"></i> Yangi parol</button>
+            <button type="button" class="btn btn-outline btn-sm" data-dean-active="${esc(f.id)}" data-val="${d.active ? "" : "1"}">${d.active ? "Kirishni yopish" : "Kirishni ochish"}</button>
+            <button type="button" class="icon-btn danger" data-dean-del="${esc(f.id)}" aria-label="Hisobni o'chirish"><i class="fa-solid fa-trash"></i></button>` : `
+            <button type="button" class="btn btn-primary btn-sm" data-dean-new="${esc(f.id)}"><i class="fa-solid fa-user-plus"></i> Login va parol yaratish</button>`}</div></div>`;
+      }).join("");
+  }
+
+  function botHtml() {
+    const b = state.items.bot || { members: [] }, name = ((state.items.settings || [])[0] || {}).clubBot;
+    return `<div class="card card-pad">
+        <div class="req-head"><strong>Ulanish holati</strong><span class="pill ${name && b.hasKey ? "" : "soon"}">${name && b.hasKey ? "Sozlangan" : "Sozlanmagan"}</span></div>
+        <ul class="entry-diff">
+          <li><b>1. Bot nomi:</b> ${name ? `<span data-alifbo="off">${esc(name.replace("https://t.me/", "@"))}</span>` : "kiritilmagan, «A'zo bo'lish» hozircha saytdagi ariza shaklini ochadi"}</li>
+          <li><b>2. Bot kaliti:</b> ${b.hasKey ? "yaratilgan" : "yaratilmagan"}. Uni faqat botni yozayotgan odamga bering</li></ul>
+        <div class="entry-proof"><button type="button" class="btn btn-outline btn-sm" data-go="settings">Bot nomini kiritish</button>
+          <button type="button" class="btn btn-outline btn-sm" data-bot-key><i class="fa-solid fa-key"></i> ${b.hasKey ? "Kalitni yangilash" : "Kalit yaratish"}</button></div>
+      </div>` + (b.members.length ? b.members.map((m) => `<div class="card row no-thumb"><div class="row-text"><strong>${esc(m.name)}</strong>
+        <small>${esc([m.club, m.faculty, m.group, m.phone, reqDate(m.createdAt)].filter(Boolean).join(" · "))}</small></div><span></span></div>`).join("")
+      : `<div class="empty"><i class="fa-brands fa-telegram"></i>Bot orqali a'zo bo'lganlar shu yerda chiqadi</div>`);
+  }
+
+  // Maxfiy qiymat bir marta ko'rsatiladigan oyna
+  function showSecret(title, rows, note) {
+    $("#kpi-content").innerHTML = `<h2>${esc(title)}</h2><div class="secret" data-alifbo="off">${rows.map(([l, v]) => `<div><small>${esc(l)}</small><code>${esc(v)}</code></div>`).join("")}</div>
+      <p class="kmuted">${esc(note)}</p><div class="kfoot"><button type="button" class="btn btn-primary" id="copy-secret"><i class="fa-regular fa-copy"></i> Nusxalash</button></div>`;
+    $("#copy-secret").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(rows.map(([l, v]) => `${l}: ${v}`).join("\n")); toast("Nusxalandi"); } catch (e) { toast("Nusxalab bo'lmadi, qo'lda belgilang"); }
+    });
+    openKpiBox();
+  }
+  function openKpiBox() { $("#kpi-modal").classList.add("open"); document.body.style.overflow = "hidden"; }
+
+  async function review(e, status, note) {
+    try {
+      await api("PUT", `entries/${encodeURIComponent(e.id)}`, { status, note: note || "", updatedAt: e.updatedAt });
+      closeModals();
+      toast(status === "approved" ? "Tasdiqlandi, reyting yangilandi" : "Dekanga qaytarildi");
+    } catch (err) { alert(err.message); }
+    await loadAll();
+  }
+
+  function askReason(e) {
+    $("#kpi-content").innerHTML = `<h2>Dekanga qaytarish</h2><form class="form" id="reason-form"><p class="kmuted">«${esc(e.title)}»</p>
+      <div class="field"><label for="reason">Sababi (dekan ko'radi)</label><textarea id="reason" rows="3" maxlength="500" required placeholder="Masalan: diplom nusxasini qo'shing"></textarea></div>
+      <button type="submit" class="btn btn-primary">Qaytarish</button></form>`;
+    $("#reason-form").addEventListener("submit", (ev) => { ev.preventDefault(); review(e, "rejected", $("#reason").value.trim()); });
+    openKpiBox();
+    $("#reason").focus();
+  }
+
+  // true — bosish shu yerda bajarildi
+  async function facultyClick(e) {
+    const b = e.target.closest("[data-entry-ok],[data-entry-no],[data-entry-del],[data-dean-new],[data-dean-active],[data-dean-del],[data-bot-key]");
+    if (!b) return false;
+    const d = b.dataset, entry = (state.items.entries || []).find((x) => x.id === (d.entryOk || d.entryNo || d.entryDel));
+    b.disabled = true;
+    try {
+      if (d.entryOk) await review(entry, "approved");
+      else if (d.entryNo) askReason(entry);
+      else if (d.entryDel) {
+        if (confirm(`«${entry.title}» yozuvi o'chirilsinmi?${entry.status === "approved" && entry.type !== "club" ? " Bali ham ayriladi." : ""} Buni qaytarib bo'lmaydi.`)) {
+          await api("DELETE", `entries/${encodeURIComponent(entry.id)}`);
+          await loadAll();
+        }
+      } else if (d.deanNew) {
+        const has = (state.items.deans || []).some((x) => x.facultyId === d.deanNew);
+        if (has && !confirm("Yangi parol yaratilsinmi? Eski parol ishlamay qoladi.")) return true;
+        const r = await api("POST", "deans", { facultyId: d.deanNew });
+        await loadAll();
+        showSecret(facName(d.deanNew), [["Sahifa", new URL("dekan.html", location.href).href], ["Login", r.login], ["Parol", r.password]], "Parolni hozir saqlab oling: oyna yopilgach u qayta ko'rinmaydi. Yo'qolsa, yangisini yaratasiz.");
+      } else if (d.deanActive !== undefined) {
+        await api("PUT", `deans/${encodeURIComponent(d.deanActive)}`, { active: d.val === "1" });
+        await loadAll();
+      } else if (d.deanDel) {
+        if (confirm(`${facName(d.deanDel)}: dekan hisobi o'chirilsinmi? Kiritgan ishlari saqlanib qoladi.`)) {
+          await api("DELETE", `deans/${encodeURIComponent(d.deanDel)}`);
+          await loadAll();
+        }
+      } else if (d.botKey !== undefined) {
+        if ((state.items.bot || {}).hasKey && !confirm("Kalit yangilansinmi? Bot eski kalit bilan ishlamay qoladi.")) return true;
+        const r = await api("POST", "members/key", {});
+        await loadAll();
+        showSecret("Bot kaliti", [["Kalit", r.key]], "Kalitni hozir saqlab oling: u qayta ko'rinmaydi. Uni GitHub'ga yozmang.");
+      }
+    } catch (err) { alert(err.message); } finally { b.disabled = false; }
+    return true;
+  }
+
   /* ---------- Butun panel bo'ylab qidiruv ---------- */
   // Qidiruvda eski (sh, o') va yangi (ş, ö) yozuv bir xil hisoblanadi
   const norm = (s) => (window.ALIFBO ? ALIFBO.norm(s) : String(s ?? "").toLowerCase());
@@ -467,6 +630,11 @@
     if (isControl) {
       $("#kind-extra").innerHTML = "";
       $("#rows").innerHTML = controlHtml(issues);
+      return;
+    }
+    if (CUSTOM[state.kind]) {
+      $("#kind-extra").innerHTML = state.kind === "entries" ? entryChips() : "";
+      $("#rows").innerHTML = CUSTOM[state.kind]();
       return;
     }
     if (state.kind === "requests") {
@@ -606,6 +774,8 @@
     x = (it.staff || []).filter((p) => !p.photo && p.showOnPage !== false);
     add("info", "fa-camera", `${x.length} ta xodimning rasmi yo'q`, "Rahbariyat sahifasida rasm o'rniga bosh harflar ko'rinadi.", refs("staff", x));
 
+    x = clubs.filter((c) => !c.facultyId);
+    add("info", "fa-building-columns", `${x.length} ta to'garak fakultetga bog'lanmagan`, "Ular fakultet sahifasida chiqmaydi va ball bermaydi. Umumuniversitet to'garagi bo'lsa, shunday qoldiring.", refs("clubs", x));
     x = courses.filter((c) => !c.teacher || !c.place);
     add("warn", "fa-chalkboard-user", `${x.length} ta kursda usta yoki joy ko'rsatilmagan`, "Kursga yozilmoqchi bo'lganlar kim bilan bog'lanishni bilmaydi.", refs("courses", x));
 
@@ -1068,7 +1238,7 @@
     state.editing = item ? item.id : null;
     $("#edit-title").textContent = item ? `${s.one}: tahrirlash` : `Yangi: ${s.one.toLowerCase()}`;
     $("#edit-error").textContent = "";
-    $("#edit-fields").innerHTML = formHtml(s.fields, item);
+    $("#edit-fields").innerHTML = formHtml(s.fields.filter((f) => !f.computed), item);
     $("#edit-modal").classList.add("open");
     document.body.style.overflow = "hidden";
     const first = $("#edit-fields input:not([type=hidden]):not([type=file]), #edit-fields textarea");
@@ -1086,7 +1256,7 @@
     // Tahrirlagichlardagi matn yashirin maydonga o'tkaziladi (server tozalaydi)
     $$("[data-rich]", form).forEach((b) => { b.querySelector("input[type=hidden]").value = b.querySelector(".rte-area").innerHTML; });
     const payload = {};
-    for (const f of s.fields) {
+    for (const f of s.fields.filter((x) => !x.computed)) {
       const el = form.elements[f.key];
       const v = f.type === "bool" ? el.checked : el.value;
       if (f.required && f.type !== "bool" && !String(v).trim()) {
@@ -1363,6 +1533,8 @@
     $("#kind-extra").addEventListener("click", (e) => {
       const c = e.target.closest("[data-rating]");
       if (c) { state.rating = c.dataset.rating; render(); }
+      const ef = e.target.closest("[data-entry-filter]");
+      if (ef) { state.entryFilter = ef.dataset.entryFilter; render(); }
       const r = e.target.closest("[data-req-filter]");
       if (r) { state.reqFilter = r.dataset.reqFilter; render(); }
     });
@@ -1407,6 +1579,7 @@ Keyin qayta baholash mumkin.`)) return;
     $("#rows").addEventListener("click", async (e) => {
       // Nazorat havolalari ([data-go]) umumiy ishlovchida
       if (e.target.closest("[data-go]")) return;
+      if (await facultyClick(e)) return;
       // Murojaatlar: holat va o'chirish
       const rs = e.target.closest("[data-req-status]");
       if (rs) {

@@ -288,6 +288,9 @@
 
   function openJoin(clubId) {
     const club = SITE.clubs.find((c) => c.id === clubId);
+    // Bot ulangan bo'lsa, ariza o'rniga bot ochiladi: start parametridan qaysi to'garakligini biladi
+    const bot = SITE.university.clubBot;
+    if (bot && club) { window.open(`${bot}?start=club_${encodeURIComponent(club.id)}`, "_blank", "noopener"); return; }
     const initId = club ? club.initiativeId : Number($("#j-init").value || 1);
     $("#j-init").value = initId;
     fillClubs(initId, clubId);
